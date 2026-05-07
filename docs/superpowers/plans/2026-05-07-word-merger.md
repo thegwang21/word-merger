@@ -6,7 +6,7 @@
 
 **Architecture:** Tkinter GUI → Pipeline orchestrator → Merger interface with two implementations (`WordComMerger` via pywin32 for highest fidelity, `DocxComposeMerger` via docxcompose for Word-less fallback). Engine is auto-detected at runtime; user can override.
 
-**Tech Stack:** Python 3.10+, Tkinter (stdlib), python-docx, docxcompose, natsort, pywin32 (Windows extra), pytest, PyInstaller (build).
+**Tech Stack:** Python 3.9+ (with `from __future__ import annotations` for 3.10-style union types), Tkinter (stdlib), python-docx, docxcompose, natsort, pywin32 (Windows extra), pytest, PyInstaller (build).
 
 ---
 
@@ -72,7 +72,7 @@ build-backend = "setuptools.build_meta"
 name = "word-merger"
 version = "0.1.0"
 description = "Merge .docx files in a folder into a single document with blank pages between"
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 dependencies = [
     "python-docx>=1.1.0",
     "docxcompose>=1.4.0",
