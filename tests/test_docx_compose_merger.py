@@ -33,3 +33,40 @@ def test_blank_page_break_count_equals_n_minus_one(sample_docs: list[Path], tmp_
     # Some source docs may already contain page breaks; the merger must add exactly N-1 more.
     # Sample fixtures contain none, so count == N - 1 == 2.
     assert page_breaks == len(files) - 1
+
+
+def test_master_header_preserved_and_limitation_warned(sample_docs: list[Path], tmp_path: Path):
+    """docxcompose preserves the first (master) doc's header but may drop others.
+
+    The spec accepts this as a known limitation of the docxcompose engine; the
+    Word COM engine handles full per-section header preservation. This test
+    verifies (a) the master's header carries through and (b) the merger emits
+    a clear warning so users know to fall back to Word COM for high-fidelity work.
+    """
+    output = tmp_path / "merged.docx"
+    result = DocxComposeMerger().merge(sample_docs, output)
+
+    merged = Document(output)
+    all_header_text = " ".join(
+        p.text
+        for section in merged.sections
+        for p in section.header.paragraphs
+    )
+    assert "INTRO HEADER" in all_header_text
+    assert any("header" in w.lower() for w in result.warnings), (
+        f"expected header-limitation warning, got: {result.warnings!r}"
+    )
+
+
+def test_corrupt_input_returns_failure_with_error_message(tmp_path: Path):
+    bad = tmp_path / "broken.docx"
+    bad.write_bytes(b"not a real zip")
+    good = tmp_path / "good.docx"
+    Document().save(good)
+    output = tmp_path / "merged.docx"
+
+    result = DocxComposeMerger().merge([good, bad], output)
+
+    assert result.success is False
+    assert result.error is not None
+    assert "broken.docx" in result.error
