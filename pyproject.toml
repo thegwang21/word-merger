@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "word-merger"
+version = "0.1.0"
+description = "Merge .docx files in a folder into a single document with blank pages between"
+requires-python = ">=3.10"
+dependencies = [
+    "python-docx>=1.1.0",
+    "docxcompose>=1.4.0",
+    "natsort>=8.4.0",
+]
+
+[project.optional-dependencies]
+windows = ["pywin32>=306"]
+dev = [
+    "pytest>=7.4",
+    "pytest-mock>=3.12",
+    "pyinstaller>=6.0",
+]
+
+[project.gui-scripts]
+word-merger = "word_merger.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
