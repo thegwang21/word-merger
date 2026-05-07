@@ -18,21 +18,37 @@ def test_merge_two_docs_contains_both_bodies(sample_docs: list[Path], tmp_path: 
     assert "Main chapter body content." in text
 
 
-def test_blank_page_break_count_equals_n_minus_one(sample_docs: list[Path], tmp_path: Path):
+def test_blank_page_pattern_between_documents(sample_docs: list[Path], tmp_path: Path):
+    """Each separator inserts a true blank page = two page breaks bracketing
+    one empty paragraph. With N source docs, that's 2*(N-1) page breaks plus
+    N-1 empty paragraphs serving as the blank pages."""
     files = sample_docs  # 3 files
     output = tmp_path / "merged.docx"
 
     DocxComposeMerger().merge(files, output)
 
-    # Count <w:br w:type="page"/> elements introduced by the merger.
-    # Each blank-page insertion adds exactly one page break in a paragraph the merger creates.
+    import re
     import zipfile
     with zipfile.ZipFile(output) as z:
         body_xml = z.read("word/document.xml").decode("utf-8")
+
     page_breaks = body_xml.count('w:type="page"')
-    # Some source docs may already contain page breaks; the merger must add exactly N-1 more.
-    # Sample fixtures contain none, so count == N - 1 == 2.
-    assert page_breaks == len(files) - 1
+    expected_breaks = 2 * (len(files) - 1)
+    assert page_breaks == expected_breaks, (
+        f"expected {expected_breaks} page breaks (2 per separator), got {page_breaks}"
+    )
+
+    # Verify the structural pattern: page break -> empty paragraph -> page break
+    # appears exactly N-1 times (once per separator).
+    pattern = re.compile(
+        r'<w:p[^>]*><w:r[^>]*><w:br w:type="page"/></w:r></w:p>'
+        r'<w:p\s*/?>(?:</w:p>)?'  # empty paragraph (self-closing or empty content)
+        r'<w:p[^>]*><w:r[^>]*><w:br w:type="page"/></w:r></w:p>'
+    )
+    matches = pattern.findall(body_xml)
+    assert len(matches) == len(files) - 1, (
+        f"expected {len(files) - 1} blank-page patterns, found {len(matches)}"
+    )
 
 
 def test_master_header_preserved_and_limitation_warned(sample_docs: list[Path], tmp_path: Path):

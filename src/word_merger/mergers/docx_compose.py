@@ -42,7 +42,7 @@ class DocxComposeMerger:
             progress_cb(1, total)
         for i, f in enumerate(files[1:], start=2):
             try:
-                self._add_page_break(master)
+                self._add_blank_page(master)
                 composer.append(Document(str(f)))
             except Exception as e:
                 return MergeResult(
@@ -64,8 +64,19 @@ class DocxComposeMerger:
         return MergeResult(success=True, output_path=output, warnings=warnings)
 
     @staticmethod
-    def _add_page_break(doc) -> None:
+    def _add_blank_page(doc) -> None:
+        """Insert a fully blank page between the current content and what follows.
+
+        A single page break only forces the next content onto a new page (a page
+        boundary), it does NOT produce an empty page in between. To make a true
+        blank page we need:
+          1. a page break to end the current page,
+          2. an empty paragraph that occupies the next page (rendered as just a
+             paragraph mark — visually a blank page),
+          3. a second page break to end the blank page so the following content
+             starts on the page after.
+        """
         from docx.enum.text import WD_BREAK
-        para = doc.add_paragraph()
-        run = para.add_run()
-        run.add_break(WD_BREAK.PAGE)
+        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+        doc.add_paragraph()  # the blank page itself (paragraph mark only)
+        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)

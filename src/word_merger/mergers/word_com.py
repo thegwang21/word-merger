@@ -33,6 +33,11 @@ class WordComMerger:
             selection = word.Selection
             for i, f in enumerate(files[1:], start=2):
                 selection.EndKey(Unit=WD_STORY)
+                # True blank page = page break + empty paragraph + page break.
+                # A single page break only creates a page boundary, not a blank
+                # page in between.
+                selection.InsertBreak(Type=WD_PAGE_BREAK)
+                selection.TypeParagraph()
                 selection.InsertBreak(Type=WD_PAGE_BREAK)
                 selection.InsertFile(
                     FileName=str(f.resolve()),
