@@ -7,3 +7,5 @@ dist/
 .venv/
 venv/
 *.spec
+tests/fixtures/
+.DS_Store
