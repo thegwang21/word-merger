@@ -1,0 +1,60 @@
+name: build-windows-exe
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies (incl. Windows extra)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,windows]"
+
+      - name: Run tests
+        run: pytest -v
+        # Word COM test auto-skips because GH runners don't have Microsoft Word
+        # installed; detect_word_available() returns False and the test marks
+        # itself skipped. Other tests run cross-platform.
+
+      - name: Build .exe with PyInstaller
+        run: |
+          pyinstaller --onefile --windowed `
+            --name "WordMerger" `
+            --hidden-import=win32com `
+            --hidden-import=win32com.client `
+            src/word_merger/__main__.py
+
+      - name: Verify .exe was produced
+        run: |
+          if (-not (Test-Path dist/WordMerger.exe)) {
+            throw "WordMerger.exe was not produced"
+          }
+          Get-Item dist/WordMerger.exe | Select-Object Name, Length, LastWriteTime
+
+      - name: Upload .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordMerger-windows-exe
+          path: dist/WordMerger.exe
+          retention-days: 30
+
+      - name: Attach .exe to GitHub release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} dist/WordMerger.exe --generate-notes

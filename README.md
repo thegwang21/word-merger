@@ -47,7 +47,16 @@ pytest
 Word COM 어댑터 테스트는 macOS/Linux에서 자동으로 건너뜁니다.
 
 ### Windows — .exe 빌드
-PowerShell에서:
+
+**옵션 A — GitHub Actions (권장):** main 브랜치에 푸시하면 자동으로 `windows-latest` 러너에서 빌드되어 artifact로 `WordMerger-windows-exe`를 다운로드할 수 있습니다. 태그(`v*`)를 푸시하면 GitHub Release에도 자동 첨부됩니다.
+
+워크플로 파일: [`.github/workflows/build.yml`](.github/workflows/build.yml)
+
+다운로드:
+1. GitHub 리포지토리 → Actions 탭 → 최근 워크플로 실행 클릭
+2. 페이지 하단 "Artifacts" 섹션의 `WordMerger-windows-exe` 클릭
+
+**옵션 B — Windows 머신에서 직접:** PowerShell에서
 ```powershell
 pwsh -File build_exe.ps1
 ```
