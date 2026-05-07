@@ -27,8 +27,16 @@ class DocxComposeMerger:
         if progress_cb:
             progress_cb(1, total)
         for i, f in enumerate(files[1:], start=2):
+            self._add_page_break(master)
             composer.append(Document(str(f)))
             if progress_cb:
                 progress_cb(i, total)
         master.save(str(output))
         return MergeResult(success=True, output_path=output)
+
+    @staticmethod
+    def _add_page_break(doc) -> None:
+        from docx.enum.text import WD_BREAK
+        para = doc.add_paragraph()
+        run = para.add_run()
+        run.add_break(WD_BREAK.PAGE)
